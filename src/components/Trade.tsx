@@ -181,7 +181,8 @@ export function Trade({
   const shortfall = plan && balanceIn < plan.approvalRequirement.amount ? plan.approvalRequirement.amount - balanceIn : 0n
   const needsApproval = allowance !== undefined && plan !== undefined && allowance < plan.approvalRequirement.amount
   const needsWrap = !baseForQuote && shortfall > 0n && ethBalance !== undefined && ethBalance >= shortfall
-  const insufficient = plan !== undefined && balanceIn < plan.approvalRequirement.amount && !needsWrap
+  const insufficient =
+    Boolean(wallet.address) && plan !== undefined && balanceIn < plan.approvalRequirement.amount && !needsWrap
 
   const graduationPct = curve
     ? Number((curve.state.quoteReserve * 10_000n) / (curve.state.migrationQuoteThreshold || 1n)) / 100
