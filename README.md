@@ -34,6 +34,9 @@ npm run build      # type-check + production build into dist/
 npm run preview    # serve dist/
 ```
 
+If the TypeScript native compiler aborts with a thread-limit error in a constrained container,
+build with `GOMAXPROCS=1 npm run build`.
+
 ## Live verification (read-only, no keys)
 
 ```bash

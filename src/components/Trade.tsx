@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { erc20Abi, parseUnits, zeroAddress, type Hex } from 'viem'
+import { erc20Abi, parseUnits, type Hex } from 'viem'
 import { classifyAmmoraV4ExactInputFill, parseAmmoraV4SwapReceipt, type AmmoraV4SwapReceipt } from '@ammora-protocol/sdk'
 import type { CurveInfo, Launch, SwapPlan } from '../lib/ammora'
 import { planSwap, readAllowance, readCurve, readEthBalance, wrapTransaction } from '../lib/ammora'
@@ -20,6 +20,12 @@ type TxState = {
 }
 
 const SLIPPAGE_PRESETS = ['0.5', '1', '2']
+
+/**
+ * The SDK refuses a zero-address recipient, so an unsigned preview without a wallet is
+ * planned for a clearly-labelled burner placeholder and rebuilt on connect.
+ */
+const PREVIEW_RECIPIENT = '0x000000000000000000000000000000000000dEaD' as const
 
 export function Trade({
   launches,
@@ -132,7 +138,7 @@ export function Trade({
           amountIn,
           baseForQuote,
           slippageBps,
-          recipient: wallet.address ?? zeroAddress,
+          recipient: wallet.address ?? PREVIEW_RECIPIENT,
           deadline: BigInt(Math.floor(Date.now() / 1000) + 900),
           allowPartialFill: fill.kind === 'graduation-boundary',
         })
@@ -578,7 +584,7 @@ export function Trade({
                       <span className="mono">{plan.transaction.value ?? 0n} wei</span>
                     </KeyValue>
                     <KeyValue label="Recipient">
-                      <span className="mono">{wallet.address ?? `${zeroAddress} (connect to set)`}</span>
+                      <span className="mono">{wallet.address ?? `${PREVIEW_RECIPIENT} (preview — connect to set yours)`}</span>
                     </KeyValue>
                     <KeyValue label="Approval">
                       <span className="mono">
@@ -624,8 +630,8 @@ export function Trade({
 
               {!wallet.address ? (
                 <p className="foot-note dim">
-                  Unsigned preview above is built by the SDK with recipient {shortAddress(zeroAddress)} — connect a
-                  wallet to sign for your own address.
+                  Unsigned preview built by the SDK for placeholder recipient {shortAddress(PREVIEW_RECIPIENT)} — connect a
+                  wallet and it is rebuilt for your own address before anything is signed.
                 </p>
               ) : null}
 
