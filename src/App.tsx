@@ -6,7 +6,7 @@ import { LaunchTab } from './components/LaunchTab'
 import { Trade } from './components/Trade'
 import { useNetwork } from './hooks/useNetwork'
 import { useWallet } from './hooks/useWallet'
-import { loadTimestamps, scanLaunches, type Launch } from './lib/ammora'
+import { hydrateTokenMeta, loadTimestamps, scanLaunches, type Launch } from './lib/ammora'
 import { deployment, publicClient } from './lib/chain'
 
 type Tab = 'explore' | 'trade' | 'launch'
@@ -41,7 +41,8 @@ export default function App() {
     try {
       const latest = await publicClient.getBlockNumber()
       const page = await scanLaunches({ latest, maxChunks: 12, target: 120 })
-      setLaunches(page.launches)
+      const hydrated = await hydrateTokenMeta(page.launches)
+      setLaunches(hydrated)
       setCursor(page.cursor === 0n ? 0n : page.cursor)
       setScanMeta({ to: page.scannedTo, from: page.scannedFrom, done: page.cursor === 0n })
       await mergeTimestamps(page.launches)
@@ -58,9 +59,10 @@ export default function App() {
     setError(undefined)
     try {
       const page = await scanLaunches({ from: cursor, latest: cursor, maxChunks: 12, target: 120 })
+      const hydrated = await hydrateTokenMeta(page.launches)
       setLaunches((prev) => {
         const seen = new Set(prev.map((launch) => launch.curve.toLowerCase()))
-        return [...prev, ...page.launches.filter((launch) => !seen.has(launch.curve.toLowerCase()))]
+        return [...prev, ...hydrated.filter((launch) => !seen.has(launch.curve.toLowerCase()))]
       })
       setCursor(page.cursor === 0n ? 0n : page.cursor)
       setScanMeta((prev) => ({ to: prev.to, from: page.scannedFrom, done: page.cursor === 0n }))

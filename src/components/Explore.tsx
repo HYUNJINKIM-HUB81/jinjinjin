@@ -138,9 +138,9 @@ export function Explore({
           return (
             <article className="launch-card" key={launch.curve}>
               <div className="launch-top">
-                <Monogram seed={launch.token} label={launch.symbol ?? launch.name ?? '??'} />
+                <Monogram seed={launch.token} label={launch.symbol ?? launch.name ?? launch.token.slice(2, 4)} />
                 <div className="launch-title">
-                  <h3 title={launch.name}>{launch.name ?? 'Unnamed launch'}</h3>
+                  <h3 title={launch.name ?? launch.token}>{launch.name ?? shortAddress(launch.token)}</h3>
                   <span className="launch-symbol mono">{launch.symbol ?? '—'}</span>
                 </div>
                 <Badge tone="neutral">cfg #{launch.configId.toString()}</Badge>
@@ -167,7 +167,8 @@ export function Explore({
 
               <div className="launch-foot">
                 <span className="mono dim">
-                  #{launch.blockNumber.toLocaleString('en-US')} · {timeAgo(stamp)}
+                  #{launch.blockNumber.toLocaleString('en-US')}
+                  {stamp ? ` · ${timeAgo(stamp)}` : ''}
                 </span>
                 <button type="button" className="btn btn-mini" onClick={() => onSelect(launch)}>
                   Trade →

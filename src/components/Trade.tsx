@@ -318,9 +318,9 @@ export function Trade({
                 className={`market-row ${active ? 'is-active' : ''}`}
                 onClick={() => onSelect(launch)}
               >
-                <Monogram seed={launch.token} label={launch.symbol ?? launch.name ?? '??'} />
+                <Monogram seed={launch.token} label={launch.symbol ?? launch.name ?? launch.token.slice(2, 4)} />
                 <span className="market-row-text">
-                  <span className="market-row-name">{launch.name ?? 'Unnamed'}</span>
+                  <span className="market-row-name">{launch.name ?? shortAddress(launch.token)}</span>
                   <span className="market-row-sub mono">
                     {launch.symbol ?? '—'} · #{launch.blockNumber.toLocaleString('en-US')}
                   </span>

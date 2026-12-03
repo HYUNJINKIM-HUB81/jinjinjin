@@ -165,8 +165,8 @@ export async function scanLaunches(options: {
 
 /** Block timestamps for the given blocks (one RPC read per unique block, capped). */
 export async function loadTimestamps(blocks: bigint[]): Promise<Record<string, number>> {
-  const unique = [...new Set(blocks.map((b) => b.toString()))].slice(0, 48).map(BigInt)
-  const entries = await mapPool(unique, 5, async (blockNumber) => {
+  const unique = [...new Set(blocks.map((b) => b.toString()))].slice(0, 96).map(BigInt)
+  const entries = await mapPool(unique, 8, async (blockNumber) => {
     try {
       const block = await publicClient.getBlock({ blockNumber })
       return [blockNumber.toString(), Number(block.timestamp)] as const
@@ -223,6 +223,29 @@ export async function readCurve(launch: Launch, account?: Address): Promise<Curv
     balanceBase,
     balanceQuote,
   }
+}
+
+/** Reads ERC-20 name/symbol for launches whose metadata URI carries no inline JSON. */
+export async function hydrateTokenMeta(launches: Launch[], limit = 24): Promise<Launch[]> {
+  const missing = launches.filter((launch) => !launch.name || !launch.symbol).slice(0, limit)
+  if (missing.length === 0) return launches
+  const resolved = await mapPool(missing, 5, async (launch) => {
+    const [name, symbol] = await Promise.all([
+      publicClient
+        .readContract({ address: launch.token, abi: erc20Abi, functionName: 'name' })
+        .catch(() => undefined),
+      publicClient
+        .readContract({ address: launch.token, abi: erc20Abi, functionName: 'symbol' })
+        .catch(() => undefined),
+    ])
+    return { curve: launch.curve.toLowerCase(), name, symbol }
+  })
+  const byCurve = new Map(resolved.map((entry) => [entry.curve, entry]))
+  return launches.map((launch) => {
+    const extra = byCurve.get(launch.curve.toLowerCase())
+    if (!extra) return launch
+    return { ...launch, name: launch.name ?? extra.name, symbol: launch.symbol ?? extra.symbol }
+  })
 }
 
 export function shortToken(address: string): string {
